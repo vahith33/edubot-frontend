@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 const tabs = ["All", "Teacher", "University", "Admin"];
 
-export default function TopBar() {
-    const router = useRouter();
+export default function TopBar({ user }) {
     const [activeTab, setActiveTab] = useState("All");
     const [searchQuery, setSearchQuery] = useState("");
 
-    const handleLogout = () => {
-        router.push("/sign-in");
+    const handleLogout = async () => {
+        await signOut({ callbackUrl: "/sign-in" });
     };
 
     return (
@@ -79,6 +78,19 @@ export default function TopBar() {
                     {/* Notification dot */}
                     <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
                 </button>
+
+                {/* User Info */}
+                {user && (
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-white text-xs font-bold">
+                            {user.name?.charAt(0)?.toUpperCase() || "U"}
+                        </div>
+                        <div className="hidden sm:block">
+                            <p className="text-xs font-medium text-text-dark leading-tight">{user.name}</p>
+                            <p className="text-[10px] text-text-gray capitalize">{user.role}</p>
+                        </div>
+                    </div>
+                )}
 
                 {/* Logout Button */}
                 <button

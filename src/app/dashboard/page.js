@@ -1,11 +1,37 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { useState, useEffect } from "react";
+import { getDashboardData } from "@/lib/api";
 import StatCard from "@/components/dashboard/StatCard";
 import UserRegistrationChart from "@/components/dashboard/UserRegistrationChart";
 import RecentEnrolled from "@/components/dashboard/RecentEnrolled";
 import UpcomingClass from "@/components/dashboard/UpcomingClass";
 
 export default function DashboardPage() {
+    const { data: session } = useSession();
+    const [dashboardData, setDashboardData] = useState(null);
+    const userName = session?.user?.name || "User";
+    const userRole = session?.user?.role || "student";
+    const userInitial = userName.charAt(0).toUpperCase();
+
+    useEffect(() => {
+        async function fetchDashboard() {
+            if (session?.user?.accessToken && session?.user?.role) {
+                try {
+                    const data = await getDashboardData(
+                        session.user.role,
+                        session.user.accessToken
+                    );
+                    setDashboardData(data.dashboard_data);
+                } catch (err) {
+                    console.error("Failed to fetch dashboard data:", err);
+                }
+            }
+        }
+        fetchDashboard();
+    }, [session]);
+
     return (
         <div className="space-y-8">
             {/* Welcome Section */}
@@ -13,14 +39,17 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-4">
                     {/* Avatar */}
                     <div className="w-14 h-14 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-primary/20">
-                        J
+                        {userInitial}
                     </div>
                     <div>
                         <h2 className="text-xl font-bold text-text-dark">
-                            Welcome Back Jack
+                            Welcome Back {userName}
                         </h2>
                         <p className="text-sm text-text-gray">
                             Here overview dashboard
+                            <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary capitalize">
+                                {userRole}
+                            </span>
                         </p>
                     </div>
                 </div>
@@ -47,7 +76,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <StatCard
                     title="Teacher"
-                    count={5000}
+                    count={dashboardData?.courses_taught || dashboardData?.total_courses || 5000}
                     color="blue"
                     icon={
                         <svg
@@ -68,7 +97,7 @@ export default function DashboardPage() {
                 />
                 <StatCard
                     title="University"
-                    count={50}
+                    count={dashboardData?.total_users || 50}
                     color="purple"
                     icon={
                         <svg
@@ -89,7 +118,7 @@ export default function DashboardPage() {
                 />
                 <StatCard
                     title="Admin"
-                    count={50}
+                    count={dashboardData?.pending_approvals || 50}
                     color="indigo"
                     icon={
                         <svg

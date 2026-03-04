@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthButton from "@/components/auth/AuthButton";
 import GoogleButton from "@/components/auth/GoogleButton";
 import Divider from "@/components/auth/Divider";
+import { registerUser } from "@/lib/api";
 
 export default function RegisterPage() {
+    const router = useRouter();
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -69,11 +73,30 @@ export default function RegisterPage() {
         setSubmitError("");
 
         try {
-            // Simulated API call
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-            console.log("Registration successful:", formData);
+            // Step 1: Register the user via FastAPI backend
+            await registerUser({
+                email: formData.email,
+                password: formData.password,
+                full_name: formData.name,
+                role: "student", // Default role for new registrations
+            });
+
+            // Step 2: Auto sign-in after successful registration
+            const result = await signIn("credentials", {
+                email: formData.email,
+                password: formData.password,
+                redirect: false,
+            });
+
+            if (result?.ok) {
+                router.push("/dashboard");
+                router.refresh();
+            } else {
+                // Registration succeeded but auto-login failed → redirect to sign-in
+                router.push("/sign-in");
+            }
         } catch (error) {
-            setSubmitError("Registration failed. Please try again.");
+            setSubmitError(error.message || "Registration failed. Please try again.");
         } finally {
             setLoading(false);
         }

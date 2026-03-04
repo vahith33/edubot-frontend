@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthInput from "@/components/auth/AuthInput";
@@ -57,17 +58,19 @@ export default function LoginPage() {
         setSubmitError("");
 
         try {
-            // Simulated API call with dummy credentials
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+            // Call NextAuth signIn with credentials
+            const result = await signIn("credentials", {
+                email: formData.email,
+                password: formData.password,
+                redirect: false, // Handle redirect manually
+            });
 
-            const DUMMY_EMAIL = "admin@gmail.com";
-            const DUMMY_PASSWORD = "admin123";
-
-            if (formData.email === DUMMY_EMAIL && formData.password === DUMMY_PASSWORD) {
-                console.log("Login successful:", formData);
+            if (result?.error) {
+                setSubmitError(result.error || "Invalid email or password. Please try again.");
+            } else if (result?.ok) {
+                // Successful login — redirect to dashboard
                 router.push("/dashboard");
-            } else {
-                setSubmitError("Invalid email or password. Please try again.");
+                router.refresh();
             }
         } catch (error) {
             setSubmitError("Something went wrong. Please try again.");
@@ -82,7 +85,6 @@ export default function LoginPage() {
 
     return (
         <AuthLayout
-        
             imageSrc="/images/login-bg.png"
             imageAlt="Student holding books in classroom"
         >
